@@ -1,0 +1,148 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    accent-color: theme('colors.rosewood');
+  }
+
+  html {
+    /* Jost tem altura-x pequena; 17px na base equilibra a leitura sem travar o zoom do usuário. */
+    font-size: 106.25%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 8.5rem;
+    scrollbar-color: theme('colors.caramel') theme('colors.ivory');
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply min-h-screen bg-sand font-sans text-base leading-relaxed text-cocoa antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-serif text-mocha;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    @apply bg-rosewood text-ivory;
+  }
+
+  :focus-visible {
+    @apply rounded-sm outline outline-2 outline-offset-4 outline-rosewood;
+  }
+
+  a {
+    text-underline-offset: 0.25em;
+  }
+
+  img,
+  video {
+    @apply block max-w-full;
+  }
+}
+
+@layer components {
+  /* Foto sem moldura, com cantos arredondados (suaves como os botões em pílula do site)
+     e a sombra de "impressão" para destacar do fundo.
+     Para voltar a moldura, use por exemplo: bg-rosewood p-1.5 sm:p-2 */
+  .print-frame {
+    @apply overflow-hidden rounded-xl shadow-print;
+    /* Garante o recorte arredondado também durante as animações de escala no Safari. */
+    isolation: isolate;
+  }
+
+  /* Sublinhado que cresce da esquerda para a direita no hover/foco. */
+  .link-underline,
+  .link-underline-rest {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    padding-bottom: 0.15em;
+    transition: background-size 0.5s theme('transitionTimingFunction.out-expo');
+  }
+
+  /* Mesma ideia, mas com uma linha clara sempre visível indicando que é um link. */
+  .link-underline-rest {
+    background-image: linear-gradient(currentColor, currentColor),
+      linear-gradient(theme('colors.line'), theme('colors.line'));
+    background-size: 0% 1px, 100% 1px;
+  }
+
+  /* O foco fica no link (o pai .group), não no span com a classe. */
+  .link-underline:focus-visible,
+  .group:focus-visible .link-underline {
+    background-size: 100% 1px;
+  }
+
+  .link-underline-rest:focus-visible,
+  .group:focus-visible .link-underline-rest {
+    background-size: 100% 1px, 100% 1px;
+  }
+
+  /* Mesma condição do hoverOnlyWhenSupported do Tailwind. */
+  @media (hover: hover) and (pointer: fine) {
+    .link-underline:hover,
+    .group:hover .link-underline {
+      background-size: 100% 1px;
+    }
+
+    .link-underline-rest:hover,
+    .group:hover .link-underline-rest {
+      background-size: 100% 1px, 100% 1px;
+    }
+  }
+
+  .marquee-track {
+    animation: marquee 40s linear infinite;
+  }
+
+  /* Segmento da barra de stories enchendo da esquerda para a direita. */
+  .story-fill {
+    animation-name: story-fill;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+}
+
+@keyframes story-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  /* Uma animação infinita com duração quase zero piscaria; aqui a faixa fica parada. */
+  .marquee-track {
+    animation: none !important;
+  }
+}
