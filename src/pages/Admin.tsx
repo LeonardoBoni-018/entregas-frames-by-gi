@@ -41,7 +41,7 @@ const projectSuggestions = [
 ];
 
 const input =
-  'w-full rounded-xl border border-line bg-white/70 px-4 py-3 text-mocha placeholder:text-cocoa/50 transition-[border-color,box-shadow] focus:border-rosewood focus:outline-none focus:ring-4 focus:ring-rosewood/10';
+  'block min-h-[3.125rem] w-full min-w-0 appearance-none rounded-xl border border-line bg-white/70 px-4 py-3 text-mocha placeholder:text-cocoa/50 transition-[border-color,box-shadow] focus:border-rosewood focus:outline-none focus:ring-4 focus:ring-rosewood/10';
 
 const empty = { client: '', project: '', date: '', driveUrl: '', coverUrl: '', message: '', expires: '' };
 
@@ -129,22 +129,23 @@ export default function Admin() {
   return (
     <div className="min-h-screen">
       <header className="border-b border-line bg-ivory/95">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:h-[4.5rem] sm:px-8">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-[4.5rem] sm:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <LogoBadge className="h-10 w-10 sm:h-11 sm:w-11" />
             <span className="leading-tight">
-              <span className="block font-serif text-lg font-medium text-mocha sm:text-xl">{site.name}</span>
-              <span className="block text-xs text-cocoa sm:text-[0.8rem]">Painel de entregas</span>
+              <span className="block whitespace-nowrap font-serif text-lg font-medium text-mocha sm:text-xl">{site.name}</span>
+              <span className="block whitespace-nowrap text-xs text-cocoa sm:text-[0.8rem]">Painel de entregas</span>
             </span>
           </div>
-          <button type="button" onClick={fillExample} className="rounded-full px-4 py-2 text-sm text-rosewood transition-colors hover:bg-sand">
-            Preencher exemplo
+          <button type="button" onClick={fillExample} className="shrink-0 whitespace-nowrap rounded-full border border-line px-3.5 py-2 text-sm text-rosewood transition-colors hover:bg-sand sm:border-transparent sm:px-4">
+            <span className="sm:hidden">Exemplo</span>
+            <span className="hidden sm:inline">Preencher exemplo</span>
           </button>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-7xl gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:py-14">
-        <div>
+      <main className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-8 sm:px-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:py-14">
+        <div className="min-w-0">
           <h1 className="text-[2.2rem] font-medium leading-tight sm:text-5xl">Nova entrega</h1>
           <p className="mt-3 max-w-[52ch] text-cocoa">
             Escolha o que vai entregar, cole o link da pasta do Google Drive e gere a página personalizada para enviar ao cliente.
@@ -290,7 +291,9 @@ export default function Admin() {
                           </span>
                           Página pronta para enviar
                         </p>
-                        <p className="mt-3 truncate rounded-lg bg-sand/60 px-3 py-2 font-mono text-xs text-cocoa">{generated}</p>
+                        <p className="mt-3 rounded-lg bg-sand/60 px-3 py-2 font-mono text-xs text-cocoa">
+                          <span className="line-clamp-2 break-all">{generated}</span>
+                        </p>
                         <LinkActions url={generated} delivery={draft} copied={copied === generated} onCopy={copy} />
                       </motion.div>
                     )}
@@ -307,8 +310,8 @@ export default function Admin() {
                 {history.map((item) => {
                   const url = deliveryUrl(item.delivery);
                   return (
-                    <li key={item.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
+                    <li key={item.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
                         <p className="font-medium text-mocha">
                           {item.delivery.client}
                           <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-xs font-normal text-rosewood">
@@ -319,7 +322,7 @@ export default function Admin() {
                           {[item.delivery.project, formatDate(item.delivery.date)].filter(Boolean).join(' · ')}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="-ml-2 flex items-center gap-1 sm:ml-0">
                         <LinkActions url={url} delivery={item.delivery} copied={copied === url} onCopy={copy} compact />
                         <IconButton label="Remover do histórico" onClick={() => removeFromHistory(item.id)}>
                           <FiTrash2 size={16} aria-hidden />
@@ -335,7 +338,7 @@ export default function Admin() {
 
         <aside className="lg:sticky lg:top-8 lg:self-start">
           <p className="mb-3 text-sm font-medium text-mocha">Prévia no celular do cliente</p>
-          <div className="mx-auto w-[min(100%,380px)] rounded-[2.6rem] bg-mocha p-2.5 shadow-print">
+          <div className="mx-auto w-[min(100%,320px)] rounded-[2.6rem] sm:w-[min(100%,380px)] bg-mocha p-2.5 shadow-print">
             <div className="relative aspect-[9/18.5] overflow-hidden rounded-[2.1rem] bg-sand">
               {previewCode ? (
                 <iframe key={previewCode} title="Prévia da página de entrega" src={`/e/${previewCode}`} className="absolute left-0 top-0 h-[125%] w-[125%] origin-top-left scale-[0.8] border-0" />
@@ -425,9 +428,9 @@ function LinkActions({
     );
   }
 
-  const pill = 'inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors';
+  const pill = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-colors';
   return (
-    <div className="mt-4 flex flex-wrap gap-2">
+    <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
       <button type="button" onClick={() => onCopy(url)} className={`${pill} bg-rosewood text-ivory hover:bg-mocha`}>
         {copied ? <FiCheck size={16} aria-hidden /> : <FiCopy size={16} aria-hidden />}
         {copyLabel}

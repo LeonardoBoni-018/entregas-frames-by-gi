@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useParams } from 'react-router-dom';
 import { FaWhatsapp } from 'react-icons/fa';
 import { FiArrowUpRight, FiCalendar, FiClock, FiFolder, FiInstagram } from 'react-icons/fi';
@@ -45,7 +45,7 @@ export default function DeliveryPage() {
 
       <main className="flex-1">{delivery ? <Content delivery={delivery} /> : <InvalidLink />}</main>
 
-      <footer className="border-t border-line bg-ivory px-5 py-5 text-center text-xs text-cocoa">
+      <footer className="border-t border-line bg-ivory px-5 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 text-center text-xs text-cocoa lg:pb-5">
         © {new Date().getFullYear()} {site.name}. Feito com carinho para você.
       </footer>
     </div>
@@ -56,16 +56,27 @@ function Content({ delivery }: { delivery: Delivery }) {
   const copy = kindCopy[delivery.kind];
   const date = formatDate(delivery.date);
   const expires = formatDate(delivery.expires);
+  const ctaRef = useRef<HTMLDivElement>(null);
+  // Começa como visível para a barra fixa não piscar ao abrir a página.
+  const [ctaInView, setCtaInView] = useState(true);
+  useEffect(() => {
+    const node = ctaRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setCtaInView(entry.isIntersecting));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <>
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-10 sm:px-8 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pb-24 lg:pt-20">
-        <div>
+      {/* Celular: texto, capa e detalhes, um embaixo do outro. Desktop: texto e detalhes à esquerda, capa à direita. */}
+      <section className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-5 pb-14 pt-8 sm:px-8 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[auto_auto] lg:gap-x-16 lg:gap-y-0 lg:pb-24 lg:pt-20">
+        <div className="lg:self-end">
           <motion.p
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: easeOutExpo }}
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-ivory px-3.5 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-rosewood"
+            className="inline-flex items-center gap-2 rounded-full border border-line bg-ivory px-3.5 py-1.5 text-[0.7rem] font-medium uppercase tracking-[0.14em] text-rosewood sm:text-xs"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-rosewood" aria-hidden />
             {copy.eyebrow}
@@ -75,15 +86,15 @@ function Content({ delivery }: { delivery: Delivery }) {
             key={copy.title(firstName(delivery.client))}
             text={copy.title(firstName(delivery.client))}
             delay={0.1}
-            className="mt-6 text-[2.35rem] font-medium leading-[1.1] tracking-[-0.01em] sm:text-5xl lg:text-[3.4rem]"
+            className="mt-5 text-[clamp(2rem,9.5vw,2.6rem)] font-medium leading-[1.1] tracking-[-0.01em] sm:mt-6 sm:text-5xl lg:text-[3.4rem]"
           />
 
           <motion.div initial="hidden" animate="visible" variants={stagger(0.12, 0.5)}>
-            <motion.p variants={fadeUp} className="mt-6 max-w-[48ch] whitespace-pre-line text-lg text-cocoa">
+            <motion.p variants={fadeUp} className="mt-5 max-w-[48ch] whitespace-pre-line text-[1.05rem] text-cocoa sm:mt-6 sm:text-lg">
               {delivery.message || copy.defaultMessage(delivery.project)}
             </motion.p>
 
-            <motion.div variants={fadeUp} className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <motion.div ref={ctaRef} variants={fadeUp} className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row">
               <a href={delivery.driveUrl} target="_blank" rel="noopener noreferrer" className={`${pill} bg-rosewood text-ivory hover:bg-mocha hover:shadow-print`}>
                 <FiFolder size={18} aria-hidden />
                 {copy.cta}
@@ -94,38 +105,36 @@ function Content({ delivery }: { delivery: Delivery }) {
                 Falar com a Gi
               </a>
             </motion.div>
-
-            <motion.dl variants={fadeUp} className="mt-10 grid max-w-md grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-6 text-sm">
-              <div>
-                <dt className="text-cocoa/80">Trabalho</dt>
-                <dd className="mt-0.5 font-medium text-mocha">{delivery.project || '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-cocoa/80">O que tem na pasta</dt>
-                <dd className="mt-0.5 font-medium text-mocha">{copy.contents}</dd>
-              </div>
-              {date && (
-                <div>
-                  <dt className="text-cocoa/80">Data</dt>
-                  <dd className="mt-0.5 inline-flex items-center gap-1.5 font-medium text-mocha">
-                    <FiCalendar aria-hidden size={14} /> {date}
-                  </dd>
-                </div>
-              )}
-              {expires && (
-                <div>
-                  <dt className="text-cocoa/80">Link disponível até</dt>
-                  <dd className="mt-0.5 inline-flex items-center gap-1.5 font-medium text-rosewood">
-                    <FiClock aria-hidden size={14} /> {expires}
-                  </dd>
-                </div>
-              )}
-            </motion.dl>
           </motion.div>
         </div>
 
-        <Cover delivery={delivery} date={date} />
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+          <Cover delivery={delivery} date={date} />
+        </div>
+
+        <motion.dl
+          variants={fadeUp}
+          custom={0.9}
+          initial="hidden"
+          animate="visible"
+          className="grid max-w-md grid-cols-2 gap-x-5 gap-y-4 border-t border-line pt-6 text-sm lg:mt-10 lg:self-start"
+        >
+          <Detail label="Trabalho">{delivery.project || '—'}</Detail>
+          <Detail label="O que tem na pasta">{copy.contents}</Detail>
+          {date && (
+            <Detail label="Data" icon={<FiCalendar aria-hidden size={14} />}>
+              {date}
+            </Detail>
+          )}
+          {expires && (
+            <Detail label="Link disponível até" icon={<FiClock aria-hidden size={14} />} accent>
+              {expires}
+            </Detail>
+          )}
+        </motion.dl>
       </section>
+
+      <StickyCta visible={!ctaInView} href={delivery.driveUrl} label={copy.cta} />
 
       <section aria-labelledby="como-baixar" className="border-y border-line bg-ivory">
         <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
@@ -200,7 +209,7 @@ function Cover({ delivery, date }: { delivery: Delivery; date: string }) {
   const copy = kindCopy[delivery.kind];
 
   return (
-    <div className="relative mx-auto w-full max-w-[440px] pb-10">
+    <div className="relative mx-auto w-full max-w-[360px] pb-10 sm:max-w-[440px]">
       <motion.figure
         className="print-frame relative aspect-[4/5] bg-sand"
         initial={reduceMotion ? false : { clipPath: 'inset(100% 0% 0% 0%)', y: 24 }}
@@ -229,13 +238,13 @@ function Cover({ delivery, date }: { delivery: Delivery; date: string }) {
       </motion.figure>
 
       <motion.div
-        className="absolute -left-3 bottom-0 rotate-[-3deg] rounded-md bg-ivory px-5 py-3 shadow-print sm:-left-8"
+        className="absolute -left-1 bottom-0 max-w-[calc(100%-1rem)] rotate-[-3deg] rounded-md bg-ivory px-4 py-2.5 shadow-print sm:-left-8 sm:px-5 sm:py-3"
         initial={{ opacity: 0, y: 20, rotate: -8 }}
         animate={{ opacity: 1, y: 0, rotate: -3 }}
         transition={{ duration: 0.9, delay: 1, ease: easeOutExpo }}
       >
         <p className="font-serif text-lg italic text-mocha">{delivery.client}</p>
-        <p className="text-xs uppercase tracking-[0.14em] text-rosewood">{[delivery.project, date].filter(Boolean).join(' · ')}</p>
+        <p className="text-[0.68rem] uppercase tracking-[0.12em] text-rosewood sm:text-xs sm:tracking-[0.14em]">{[delivery.project, date].filter(Boolean).join(' · ')}</p>
       </motion.div>
     </div>
   );
@@ -251,5 +260,40 @@ function InvalidLink() {
         Falar com a Gi
       </a>
     </section>
+  );
+}
+
+function Detail({ label, icon, accent = false, children }: { label: string; icon?: ReactNode; accent?: boolean; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-cocoa/80">{label}</dt>
+      <dd className={`mt-0.5 flex items-start gap-1.5 font-medium ${accent ? 'text-rosewood' : 'text-mocha'}`}>
+        {icon && <span className="mt-[0.2em] shrink-0">{icon}</span>}
+        <span>{children}</span>
+      </dd>
+    </div>
+  );
+}
+
+/** No celular, quando o botão principal sai da tela, ele volta como uma barra fixa no rodapé. */
+function StickyCta({ visible, href, label }: { visible: boolean; href: string; label: string }) {
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          initial={{ y: '110%' }}
+          animate={{ y: 0 }}
+          exit={{ y: '110%' }}
+          transition={{ duration: 0.45, ease: easeOutExpo }}
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ivory/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_-12px_rgba(75,52,36,0.3)] backdrop-blur-sm lg:hidden"
+        >
+          <a href={href} target="_blank" rel="noopener noreferrer" className={`${pill} w-full bg-rosewood text-ivory active:bg-mocha`}>
+            <FiFolder size={18} aria-hidden />
+            {label}
+            <FiArrowUpRight size={18} aria-hidden />
+          </a>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
