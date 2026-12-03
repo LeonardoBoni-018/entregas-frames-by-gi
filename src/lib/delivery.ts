@@ -97,8 +97,8 @@ export function formatDate(iso?: string): string {
   return new Date(y, m - 1, d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-// Protótipo sem servidor: os dados da entrega vão no próprio link (JSON em base64url).
-// Na versão final, o painel salva no banco e o link vira curto, ex.: /e/maria-gestante.
+// Links antigos (e a prévia do painel) levam os dados no próprio link, em base64url.
+// Os links novos são curtos (/e/rodrigo-ariadne): os dados ficam no banco, via /api/deliveries.
 export function encodeDelivery(delivery: Delivery): string {
   const bytes = new TextEncoder().encode(JSON.stringify(delivery));
   let binary = '';
@@ -121,6 +121,53 @@ export function deliveryUrl(delivery: Delivery): string {
   return `${window.location.origin}/e/${encodeDelivery(delivery)}`;
 }
 
+export function slugUrl(slug: string): string {
+  return `${window.location.origin}/e/${slug}`;
+}
+
+const PASSWORD_KEY = 'fbg-senha';
+
+/** Salva a entrega no banco e devolve o slug. Pede a senha do painel na primeira vez. */
+export async function createDelivery(delivery: Delivery): Promise<string | null> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let password = '';
+    try {
+      password = localStorage.getItem(PASSWORD_KEY) ?? '';
+    } catch {}
+    if (!password) {
+      password = window.prompt('Senha do painel:')?.trim() ?? '';
+      if (!password) return null;
+    }
+    const response = await fetch('/api/deliveries', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-admin-password': password },
+      body: JSON.stringify(delivery)
+    });
+    if (response.status === 401) {
+      try {
+        localStorage.removeItem(PASSWORD_KEY);
+      } catch {}
+      window.alert('Senha incorreta.');
+      continue;
+    }
+    if (!response.ok) throw new Error(`Erro ${response.status}`);
+    try {
+      localStorage.setItem(PASSWORD_KEY, password);
+    } catch {}
+    return ((await response.json()) as { slug: string }).slug;
+  }
+  return null;
+}
+
+export async function fetchDelivery(slug: string): Promise<Delivery | null> {
+  try {
+    const response = await fetch(`/api/deliveries?slug=${encodeURIComponent(slug)}`);
+    return response.ok ? ((await response.json()) as Delivery) : null;
+  } catch {
+    return null;
+  }
+}
+
 // Histórico do painel, guardado só neste navegador.
 const HISTORY_KEY = 'fbg-entregas';
 
@@ -128,6 +175,8 @@ export interface SavedDelivery {
   id: string;
   createdAt: string;
   delivery: Delivery;
+  /** Link curto salvo no banco. Entregas antigas não têm. */
+  slug?: string;
 }
 
 export function loadHistory(): SavedDelivery[] {

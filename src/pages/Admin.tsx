@@ -6,7 +6,9 @@ import exemploCapa from '../assets/exemplo-capa.jpeg';
 import LogoBadge from '../components/LogoBadge';
 import { site } from '../config';
 import {
+  createDelivery,
   deliveryUrl,
+  slugUrl,
   encodeDelivery,
   firstName,
   formatDate,
@@ -90,13 +92,25 @@ export default function Admin() {
   const driveValid = isDriveUrl(form.driveUrl);
   const canGenerate = Boolean(kind && form.client.trim() && driveValid);
 
-  function generate() {
-    if (!draft || !canGenerate) return;
-    const url = deliveryUrl(draft);
-    setGenerated(url);
-    const next = [{ id: crypto.randomUUID(), createdAt: new Date().toISOString(), delivery: draft }, ...history];
-    setHistory(next);
-    saveHistory(next);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+
+  async function generate() {
+    if (!draft || !canGenerate || saving) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      const slug = await createDelivery(draft);
+      if (!slug) return;
+      setGenerated(slugUrl(slug));
+      const next = [{ id: crypto.randomUUID(), createdAt: new Date().toISOString(), delivery: draft, slug }, ...history];
+      setHistory(next);
+      saveHistory(next);
+    } catch {
+      setSaveError('Não foi possível salvar a entrega. Verifique a internet e tente de novo.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function copy(url: string) {
@@ -269,11 +283,12 @@ export default function Admin() {
                   <button
                     type="button"
                     onClick={generate}
-                    disabled={!canGenerate}
+                    disabled={!canGenerate || saving}
                     className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-rosewood px-8 py-3 font-medium text-ivory transition-[background-color,transform,box-shadow] duration-300 ease-out-expo enabled:hover:-translate-y-0.5 enabled:hover:bg-mocha enabled:hover:shadow-print disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
                   >
-                    Gerar página de entrega
+                    {saving ? 'Gerando…' : 'Gerar página de entrega'}
                   </button>
+                  {saveError && <p className="mt-3 text-sm text-red-700">{saveError}</p>}
                   {!canGenerate && <p className="mt-3 text-sm text-cocoa">Preencha o link do Drive e o nome do cliente para gerar.</p>}
 
                   <AnimatePresence>
@@ -308,7 +323,7 @@ export default function Admin() {
               <h2 className="text-2xl font-medium">Entregas geradas</h2>
               <ul className="mt-4 divide-y divide-line rounded-2xl border border-line bg-ivory/60">
                 {history.map((item) => {
-                  const url = deliveryUrl(item.delivery);
+                  const url = item.slug ? slugUrl(item.slug) : deliveryUrl(item.delivery);
                   return (
                     <li key={item.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">

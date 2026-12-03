@@ -6,7 +6,7 @@ import { FiArrowUpRight, FiCalendar, FiClock, FiFolder, FiInstagram } from 'reac
 import LogoBadge from '../components/LogoBadge';
 import SplitHeading from '../components/SplitHeading';
 import { site } from '../config';
-import { coverImageSrc, decodeDelivery, firstName, formatDate, kindCopy, type Delivery } from '../lib/delivery';
+import { coverImageSrc, decodeDelivery, fetchDelivery, firstName, formatDate, kindCopy, type Delivery } from '../lib/delivery';
 import { easeOutExpo, fadeUp, stagger, viewportOnce } from '../lib/motion';
 
 const pill =
@@ -14,7 +14,20 @@ const pill =
 
 export default function DeliveryPage() {
   const { code = '' } = useParams();
-  const delivery = decodeDelivery(code);
+  // Links antigos trazem os dados no próprio link; os curtos buscam no banco.
+  const inline = decodeDelivery(code);
+  const [fetched, setFetched] = useState<Delivery | null | undefined>(inline ? null : undefined);
+  useEffect(() => {
+    if (inline || !code) return setFetched(null);
+    let alive = true;
+    setFetched(undefined);
+    fetchDelivery(code).then((data) => alive && setFetched(data));
+    return () => {
+      alive = false;
+    };
+  }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
+  const delivery = inline ?? fetched;
+  const loading = !inline && fetched === undefined;
 
   useEffect(() => {
     document.title = delivery ? `${kindCopy[delivery.kind].eyebrow} · ${site.name}` : `Entrega · ${site.name}`;
@@ -43,7 +56,17 @@ export default function DeliveryPage() {
         </div>
       </header>
 
-      <main className="flex-1">{delivery ? <Content delivery={delivery} /> : <InvalidLink />}</main>
+      <main className="flex-1">
+        {loading ? (
+          <div className="grid min-h-[60vh] place-items-center">
+            <LogoBadge className="h-16 w-16 animate-pulse" />
+          </div>
+        ) : delivery ? (
+          <Content delivery={delivery} />
+        ) : (
+          <InvalidLink />
+        )}
+      </main>
 
       <footer className="border-t border-line bg-ivory px-5 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 text-center text-xs text-cocoa lg:pb-5">
         © {new Date().getFullYear()} {site.name}. Feito com carinho para você.
